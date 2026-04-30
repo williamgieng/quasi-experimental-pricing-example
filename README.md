@@ -1,14 +1,15 @@
 # Measuring Price Changes When A/B Testing Isn't an Option
 
-Companion repository for the Towards Data Science article *Measuring Price Changes When A/B Testing Isn't an Option: A Practitioner's Guide to Quasi-Experimental Design*.
+Companion repository for the article *Measuring Price Changes When A/B Testing Isn't an Option: A Practitioner's Guide to Causal Measurement in Subscription Pricing*.
 
-This repo implements three causal inference methods on a synthetic subscription pricing dataset:
+This repo implements four causal inference methods on a synthetic subscription pricing dataset, plus a worked LTV propagation:
 
-1. **Difference-in-Differences (DiD)**, run both on regional aggregates (regional ITT) and on the eligible subpopulation (ATT on exposed), with an event-study extension and cluster-robust standard errors
-2. **Synthetic Control** with placebo-based inference
+1. **Difference-in-Differences (DiD)**, run both on regional aggregates (regional rollout effect) and on the eligible subpopulation (effect on exposed), with an event-study extension and cluster-robust standard errors
+2. **Synthetic Control** via constrained optimization, with placebo-based inference
 3. **Regression Discontinuity Design (RDD)** at the eligibility cutoff, with manipulation and continuity checks
+4. **Interrupted Time Series (ITS)** for the no-control-group case, illustrated on the treated unit alone
 
-Then it translates the estimated churn effect into revenue and LTV implications, because a hazard coefficient is the start of the analysis, not the end.
+The analysis then translates the estimated churn effect into 2-year LTV and a breakeven price calculation, because a hazard coefficient is the start of the analysis, not the end.
 
 ## Structure
 
@@ -19,7 +20,9 @@ Then it translates the estimated churn effect into revenue and LTV implications,
 ├── src/
 │   └── analysis.py                        # Script version, runs end to end
 ├── article/
-│   └── article.md                         # The TDS article in Markdown
+│   └── article.md                         # The article in Markdown
+├── images/
+│   └── *.png                              # Plots used in the article
 ├── requirements.txt
 ├── LICENSE
 └── README.md
@@ -45,15 +48,14 @@ jupyter notebook notebook/quasi_experimental_pricing.ipynb
 
 The notebook is fully executed with all plots embedded, so it renders directly on GitHub. It walks through:
 
-- A synthetic 50,000-customer panel with absorbing churn, time-varying hazards, regional baselines, mild seasonality, and a known true treatment effect (0.6 pp on weekly hazard for eligible-treated customers)
-- Defining the estimand before reaching for a method (regional ITT vs. ATT on exposed vs. local effect at cutoff)
-- DiD on regional aggregates and on the eligible subpopulation, with cluster-robust SEs
+- A synthetic 20,000-customer panel with absorbing churn, weekly hazards on at-risk denominators, regional baselines, mild seasonality, a smooth tenure gradient on baseline churn, and a known true treatment effect (0.6 pp on weekly hazard for eligible-treated customers)
+- Defining the estimand before reaching for a method (regional rollout vs. effect on exposed vs. local effect at the cutoff)
+- DiD on regional aggregates and on the eligible subpopulation, with cluster-robust SEs and a few-clusters caveat
 - An event-study plot to inspect parallel trends and dynamic effects
-- Synthetic control via constrained optimization, with placebo-based inference
-- A sharp RDD on the tenure cutoff with manipulation and density checks
-- Translating the estimated hazard lift into expected weeks lost, breakeven ARPU lift, and 2-year LTV change
-
-After each method there is a short *What I would tell the business* paragraph, framing the result for Finance, Product, and Growth stakeholders.
+- Synthetic control with weights constrained to be non-negative and sum to one
+- A sharp RDD on the tenure cutoff with manipulation and continuity checks
+- ITS as a fallback when no control group exists
+- Translating the estimated hazard lift into a 2-year LTV change and a breakeven monthly price
 
 ## Method recovery on the synthetic data
 
@@ -61,12 +63,12 @@ True effect: +0.006 on weekly hazard, applied only to eligible-treated customers
 
 | Method | Estimand | Estimate |
 |--------|----------|----------|
-| DiD on regional aggregates | Regional ITT | ~0.005 pp |
-| DiD on eligible subpopulation | ATT on exposed | ~0.007 pp |
-| Synthetic Control | Regional ITT | ~0.004 pp |
-| RDD at the cutoff | Local effect, 26-wk cumulative | ~0.10 pp |
+| DiD on regional aggregates | Regional rollout effect | 0.0042 |
+| DiD on eligible subpopulation | Effect on exposed | 0.0052 |
+| Synthetic Control | Counterfactual gap | 0.0033 (mean post-treatment) |
+| RDD at the cutoff | Local effect (cumulative post-period churn) | 0.1016 |
 
-The estimates differ because they answer different causal questions, not because the methods disagree.
+The estimates differ because they answer different causal questions, not because the methods disagree. See the article for the full discussion.
 
 ## License
 
